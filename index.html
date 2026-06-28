@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>软糖梦境展厅</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(180deg, #FFFDF8 0%, #FFFAF0 100%);
+        }
+        
+        #app {
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #D9888F;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+        
+        .loading-spinner {
+            border: 4px solid rgba(255, 181, 186, 0.2);
+            border-top: 4px solid #FFB5BA;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .gallery-container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #FFFDF8 0%, #FFFAF0 50%, #FFEDE0 100%);
+        }
+        
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .control-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 253, 248, 0.95);
+            backdrop-filter: blur(15px);
+            padding: 20px 24px;
+            border-radius: 24px;
+            color: #6B5B5B;
+            border: 2px solid rgba(255, 181, 186, 0.4);
+            box-shadow: 0 10px 40px rgba(255, 181, 186, 0.18);
+            max-width: 280px;
+            z-index: 100;
+        }
+        
+        .control-panel h2 {
+            margin: 0 0 8px 0;
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #D9888F;
+        }
+        
+        .control-panel p {
+            margin: 0 0 16px 0;
+            font-size: 0.85rem;
+            color: #9A8A8A;
+            line-height: 1.5;
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, #FFB5BA 0%, #FFCBA4 100%);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 181, 186, 0.3);
+        }
+        
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 181, 186, 0.4);
+        }
+        
+        .control-btn:active {
+            transform: translateY(0);
+        }
+        
+        .info-card-inline {
+            position: fixed;
+            background: linear-gradient(145deg, #FFFFFF 0%, #FFF8F0 100%);
+            padding: 24px 28px;
+            border-radius: 24px;
+            color: #5A4A4A;
+            border: 3px solid var(--card-color, #FFB5BA);
+            box-shadow: 0 16px 48px rgba(255, 181, 186, 0.25), inset 0 0 30px rgba(255, 255, 255, 0.5);
+            max-width: 380px;
+            width: 90%;
+            overflow: hidden;
+            z-index: 1000;
+            pointer-events: auto;
+        }
+        
+        .info-card-inline::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, var(--card-color, #FFB5BA) 0%, transparent 70%);
+            opacity: 0.1;
+        }
+        
+        .card-icon {
+            position: absolute;
+            top: 12px;
+            left: 16px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--card-color, #FFB5BA);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 181, 186, 0.2);
+            color: #8A7A7A;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .card-close:hover {
+            background: var(--card-color, #FFB5BA);
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .info-card-inline h3 {
+            margin: 14px 0 6px 0;
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #4A3A3A;
+            padding-left: 48px;
+        }
+        
+        .card-divider {
+            height: 2px;
+            margin: 10px 0;
+            background: linear-gradient(90deg, var(--card-color, #FFB5BA) 0%, transparent 100%);
+            border-radius: 2px;
+        }
+        
+        .info-card-inline p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #7A6A6A;
+            margin-bottom: 16px;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .card-link {
+            background: var(--card-color, #FFB5BA);
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: 0 3px 12px rgba(255, 181, 186, 0.3);
+        }
+        
+        .card-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 16px rgba(255, 181, 186, 0.4);
+        }
+        
+        .card-btn-secondary {
+            background: transparent;
+            border: 2px solid var(--card-color, #FFB5BA);
+            padding: 8px 20px;
+            border-radius: 20px;
+            color: var(--card-color, #FFB5BA);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .card-btn-secondary:hover {
+            background: var(--card-color, #FFB5BA);
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .control-panel {
+                top: 10px;
+                left: 10px;
+                right: 10px;
+                max-width: none;
+                padding: 15px 20px;
+            }
+            
+            .control-panel h2 {
+                font-size: 1.2rem;
+            }
+            
+            .control-panel p {
+                font-size: 0.75rem;
+                margin-bottom: 12px;
+            }
+            
+            .info-card-inline {
+                padding: 20px 24px;
+                max-width: 320px;
+            }
+            
+            .info-card-inline h3 {
+                font-size: 1.2rem;
+            }
+            
+            .info-card-inline p {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading">
+        <div class="loading-spinner"></div>
+        <div>正在加载软糖梦境...</div>
+    </div>
+    
+    <div id="app">
+        <div class="gallery-container">
+            <div ref="canvasContainer" class="canvas-container"></div>
+            
+            <div class="control-panel">
+                <h2>软糖梦境展厅</h2>
+                <p>鼠标悬停查看展品，点击了解详情</p>
+                <button class="control-btn" @click="toggleAutoRotate">
+                    {{ isAutoRotating ? '[暂停] 自动环绕' : '[播放] 自动环绕' }}
+                </button>
+            </div>
+        </div>
+        
+        <div 
+            v-if="activeCard" 
+            class="info-card-inline"
+            :style="{...cardStyle, left: cardPosition.x + 'px', top: cardPosition.y + 'px'}"
+        >
+            <div class="card-icon">★</div>
+            <button class="card-close" @click="closeCard">×</button>
+            <h3>{{ activeCard.title }}</h3>
+            <div class="card-divider"></div>
+            <p>{{ activeCard.description }}</p>
+            <div class="card-actions">
+                <a :href="activeCard.url" target="_blank" class="card-link">
+                    查看详情
+                </a>
+                <button class="card-btn-secondary" @click="closeCard">
+                    关闭
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <script>
+        const { createApp, ref, computed } = Vue;
+
+        createApp({
+            setup() {
+                const canvasContainer = ref(null);
+                const activeCard = ref(null);
+                const isAutoRotating = ref(true);
+                const cardPosition = ref({ x: 100, y: 100 });
+                const cardWorldPosition = ref(new THREE.Vector3(0, 1, 0));
+                let scene, camera, renderer, controls;
+                let exhibits = [];
+                let animationId;
+                let raycaster, mouse;
+                let particleSystem;
+                let activeMesh = null;
+
+                const macaronColors = {
+                    pink: 0xFF1493,
+                    yellow: 0xFFD700,
+                    mint: 0x00FF7F,
+                    lavender: 0x9932CC,
+                    cream: 0xFF6347,
+                    peach: 0x00BFFF
+                };
+
+                const morandiColors = [
+                    0xDDB9B9,
+                    0xB8C4D0,
+                    0xC4B8D0,
+                    0xF0E8E0,
+                    0xC8D8C8
+                ];
+
+                const exhibitData = [
+                    {
+                        position: [-2.5, 0.5, 1],
+                        color: macaronColors.pink,
+                        geometry: 'sphere',
+                        scale: 0.8,
+                        title: '梦幻泡泡',
+                        description: '一个柔软的粉色泡泡球，轻盈地漂浮在空间中。',
+                        url: 'https://example.com/bubble'
+                    },
+                    {
+                        position: [2, 0.8, -1],
+                        color: macaronColors.yellow,
+                        geometry: 'cube',
+                        scale: 0.6,
+                        title: '奶黄方块',
+                        description: '温暖的奶黄色方块，像是刚出炉的软糖。',
+                        url: 'https://example.com/candy'
+                    },
+                    {
+                        position: [0, 0.6, 2],
+                        color: macaronColors.mint,
+                        geometry: 'torus',
+                        scale: 0.7,
+                        title: '薄荷圆环',
+                        description: '清新爽口的薄荷绿圆环，带来凉爽的感觉。',
+                        url: 'https://example.com/ring'
+                    },
+                    {
+                        position: [-1.5, 0.4, -2],
+                        color: macaronColors.lavender,
+                        geometry: 'dodecahedron',
+                        scale: 0.5,
+                        title: '薰衣草晶球',
+                        description: '神秘的紫色十二面体，散发着淡淡的香味。',
+                        url: 'https://example.com/crystal'
+                    },
+                    {
+                        position: [2.5, 0.7, 2],
+                        color: macaronColors.peach,
+                        geometry: 'cone',
+                        scale: 0.65,
+                        title: '蜜桃甜筒',
+                        description: '可爱的桃色圆锥，像美味的冰淇淋甜筒。',
+                        url: 'https://example.com/cone'
+                    },
+                    {
+                        position: [0.5, 0.3, -0.5],
+                        color: macaronColors.cream,
+                        geometry: 'octahedron',
+                        scale: 0.55,
+                        title: '奶油星星',
+                        description: '小巧可爱的奶油色八面体，像一颗闪亮的星星。',
+                        url: 'https://example.com/star'
+                    }
+                ];
+
+                const cardStyle = computed(() => {
+                    const color = activeCard.value?.color || 0xFFB5BA;
+                    const hexColor = '#' + color.toString(16).padStart(6, '0');
+                    return {
+                        '--card-color': hexColor
+                    };
+                });
+
+                const initScene = () => {
+                    scene = new THREE.Scene();
+                    scene.background = new THREE.Color(0xFFF5EE);
+                    scene.fog = new THREE.FogExp2(0xFFF5EE, 0.03);
+
+                    camera = new THREE.PerspectiveCamera(
+                        50,
+                        window.innerWidth / window.innerHeight,
+                        0.1,
+                        100
+                    );
+                    camera.position.set(0, 4, 10);
+                    camera.lookAt(0, 0, 0);
+
+                    renderer = new THREE.WebGLRenderer({ antialias: true });
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                    renderer.shadowMap.enabled = true;
+                    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                    renderer.toneMappingExposure = 1.2;
+                    
+                    const container = document.querySelector('.canvas-container');
+                    container.appendChild(renderer.domElement);
+
+                    controls = new THREE.OrbitControls(camera, renderer.domElement);
+                    controls.enableDamping = true;
+                    controls.dampingFactor = 0.08;
+                    controls.maxPolarAngle = Math.PI / 2.2;
+                    controls.minDistance = 5;
+                    controls.maxDistance = 20;
+                    controls.autoRotate = true;
+                    controls.autoRotateSpeed = 0.5;
+
+                    addSoftLights();
+                    createSoftFloor();
+                    createExhibits();
+                    createParticleSystem();
+
+                    raycaster = new THREE.Raycaster();
+                    mouse = new THREE.Vector2();
+
+                    window.addEventListener('resize', onWindowResize);
+                    renderer.domElement.addEventListener('mousemove', onMouseMove);
+                    renderer.domElement.addEventListener('click', onClick);
+                };
+
+                const addSoftLights = () => {
+                    const ambientLight = new THREE.AmbientLight(0xFFFAF0, 0.9);
+                    scene.add(ambientLight);
+
+                    const mainLight = new THREE.DirectionalLight(0xFFF5E6, 0.6);
+                    mainLight.position.set(5, 10, 5);
+                    mainLight.castShadow = true;
+                    mainLight.shadow.mapSize.width = 1024;
+                    mainLight.shadow.mapSize.height = 1024;
+                    mainLight.shadow.camera.near = 0.5;
+                    mainLight.shadow.camera.far = 30;
+                    mainLight.shadow.camera.left = -10;
+                    mainLight.shadow.camera.right = 10;
+                    mainLight.shadow.camera.top = 10;
+                    mainLight.shadow.camera.bottom = -10;
+                    mainLight.shadow.radius = 4;
+                    scene.add(mainLight);
+
+                    const fillLight = new THREE.DirectionalLight(0xF0F8FF, 0.3);
+                    fillLight.position.set(-5, 5, -5);
+                    scene.add(fillLight);
+
+                    const topLight = new THREE.PointLight(0xFFF8E8, 0.4, 25);
+                    topLight.position.set(0, 8, 0);
+                    scene.add(topLight);
+                };
+
+                const createSoftFloor = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 512;
+                    canvas.height = 512;
+                    const ctx = canvas.getContext('2d');
+                    
+                    const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+                    gradient.addColorStop(0, '#FFCAD4');
+                    gradient.addColorStop(0.5, '#DB7093');
+                    gradient.addColorStop(1, '#E75480');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, 512, 512);
+                    
+                    ctx.strokeStyle = 'rgba(255, 180, 200, 0.5)';
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i <= 16; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(i * 32, 0);
+                        ctx.lineTo(i * 32, 512);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.moveTo(0, i * 32);
+                        ctx.lineTo(512, i * 32);
+                        ctx.stroke();
+                    }
+                    
+                    const texture = new THREE.CanvasTexture(canvas);
+                    texture.wrapS = THREE.RepeatWrapping;
+                    texture.wrapT = THREE.RepeatWrapping;
+                    texture.repeat.set(3, 3);
+                    
+                    const floorGeometry = new THREE.PlaneGeometry(25, 25);
+                    const floorMaterial = new THREE.MeshStandardMaterial({
+                        map: texture,
+                        roughness: 0.75,
+                        metalness: 0.05
+                    });
+                    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+                    floor.rotation.x = -Math.PI / 2;
+                    floor.receiveShadow = true;
+                    scene.add(floor);
+                };
+
+                const createExhibits = () => {
+                    exhibitData.forEach((data, index) => {
+                        const exhibitGroup = new THREE.Group();
+                        exhibitGroup.position.set(...data.position);
+
+                        const platformGeometry = new THREE.CylinderGeometry(0.6, 0.7, 0.15, 32);
+                        const platformMaterial = new THREE.MeshStandardMaterial({
+                            color: 0xFFFFFF,
+                            roughness: 0.6,
+                            metalness: 0.1,
+                            transparent: true,
+                            opacity: 0.85
+                        });
+                        const platform = new THREE.Mesh(platformGeometry, platformMaterial);
+                        platform.position.y = 0.075;
+                        platform.receiveShadow = true;
+                        exhibitGroup.add(platform);
+
+                        let exhibitGeometry;
+                        switch(data.geometry) {
+                            case 'sphere':
+                                exhibitGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+                                break;
+                            case 'cube':
+                                exhibitGeometry = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+                                break;
+                            case 'torus':
+                                exhibitGeometry = new THREE.TorusGeometry(0.35, 0.12, 16, 50);
+                                break;
+                            case 'dodecahedron':
+                                exhibitGeometry = new THREE.DodecahedronGeometry(0.4);
+                                break;
+                            case 'cone':
+                                exhibitGeometry = new THREE.ConeGeometry(0.35, 0.7, 32);
+                                break;
+                            case 'octahedron':
+                                exhibitGeometry = new THREE.OctahedronGeometry(0.4);
+                                break;
+                            default:
+                                exhibitGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+                        }
+
+                        const exhibitMaterial = new THREE.MeshStandardMaterial({
+                            color: data.color,
+                            roughness: 0.7,
+                            metalness: 0.08,
+                            emissive: data.color,
+                            emissiveIntensity: 0.06
+                        });
+                        const exhibit = new THREE.Mesh(exhibitGeometry, exhibitMaterial);
+                        exhibit.position.y = data.scale * 0.5 + 0.2;
+                        exhibit.castShadow = true;
+                        exhibit.receiveShadow = true;
+                        
+                        exhibit.userData = {
+                            originalScale: data.scale,
+                            targetScale: data.scale,
+                            currentScale: data.scale,
+                            bounceOffset: 0,
+                            bounceSpeed: 2 + Math.random(),
+                            bounceAmount: 0.08,
+                            title: data.title,
+                            description: data.description,
+                            url: data.url,
+                            color: data.color,
+                            isHovered: false
+                        };
+                        
+                        exhibit.scale.set(data.scale, data.scale, data.scale);
+                        exhibitGroup.add(exhibit);
+
+                        const glowGeometry = new THREE.SphereGeometry(data.scale * 0.6, 16, 16);
+                        const glowMaterial = new THREE.MeshBasicMaterial({
+                            color: data.color,
+                            transparent: true,
+                            opacity: 0.12
+                        });
+                        const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                        glow.position.y = data.scale * 0.5 + 0.2;
+                        exhibitGroup.add(glow);
+
+                        scene.add(exhibitGroup);
+                        exhibits.push({ group: exhibitGroup, mesh: exhibit, glow: glow });
+                    });
+                };
+
+                const createParticleSystem = () => {
+                    const particleCount = 350;
+                    
+                    const geometry = new THREE.BufferGeometry();
+                    const positions = new Float32Array(particleCount * 3);
+                    const colors = new Float32Array(particleCount * 3);
+                    const sizes = new Float32Array(particleCount);
+                    const angles = new Float32Array(particleCount);
+                    
+                    const colorObj = new THREE.Color();
+                    
+                    for (let i = 0; i < particleCount; i++) {
+                        const theta = Math.random() * Math.PI * 2;
+                        const phi = Math.acos((Math.random() * 2) - 1);
+                        const radius = 6 + Math.random() * 5;
+                        
+                        positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+                        positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta) * 0.6;
+                        positions[i * 3 + 2] = radius * Math.cos(phi);
+                        
+                        colorObj.setHex(morandiColors[Math.floor(Math.random() * morandiColors.length)]);
+                        colors[i * 3] = colorObj.r;
+                        colors[i * 3 + 1] = colorObj.g;
+                        colors[i * 3 + 2] = colorObj.b;
+                        
+                        sizes[i] = 0.05 + Math.random() * 0.2;
+                        angles[i] = Math.random() * Math.PI * 2;
+                    }
+                    
+                    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+                    geometry.setAttribute('angle', new THREE.BufferAttribute(angles, 1));
+                    
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 64;
+                    canvas.height = 64;
+                    const ctx = canvas.getContext('2d');
+                    
+                    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+                    gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+                    gradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.6)');
+                    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, 64, 64);
+                    
+                    const texture = new THREE.CanvasTexture(canvas);
+                    
+                    const material = new THREE.PointsMaterial({
+                        size: 0.3,
+                        vertexColors: true,
+                        map: texture,
+                        transparent: true,
+                        opacity: 0.8,
+                        sizeAttenuation: true,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    });
+                    
+                    particleSystem = new THREE.Points(geometry, material);
+                    particleSystem.frustumCulled = true;
+                    scene.add(particleSystem);
+                };
+
+                const updateParticles = (time) => {
+                    if (!particleSystem) return;
+                    
+                    particleSystem.rotation.y += 0.0015;
+                    particleSystem.rotation.x = Math.sin(time * 0.1) * 0.15;
+                    
+                    const positions = particleSystem.geometry.attributes.position.array;
+                    const angles = particleSystem.geometry.attributes.angle.array;
+                    
+                    for (let i = 0; i < positions.length; i += 3) {
+                        const baseAngle = angles[i / 3];
+                        const floatOffset = Math.sin(time * 0.8 + baseAngle) * 0.15;
+                        positions[i + 1] = positions[i + 1] * 0.995 + floatOffset * 0.005;
+                    }
+                    
+                    particleSystem.geometry.attributes.position.needsUpdate = true;
+                };
+
+                const onWindowResize = () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                };
+
+                const onMouseMove = (event) => {
+                    const rect = renderer.domElement.getBoundingClientRect();
+                    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+                };
+
+                const onClick = (event) => {
+                    raycaster.setFromCamera(mouse, camera);
+                    const exhibitMeshes = exhibits.map(e => e.mesh);
+                    const intersects = raycaster.intersectObjects(exhibitMeshes);
+
+                    if (intersects.length > 0) {
+                        const clickedMesh = intersects[0].object;
+                        const userData = clickedMesh.userData;
+                        
+                        if (userData.title) {
+                            activeCard.value = {
+                                title: userData.title,
+                                description: userData.description,
+                                url: userData.url,
+                                color: userData.color
+                            };
+                            
+                            activeMesh = clickedMesh;
+                            cardWorldPosition.value.copy(clickedMesh.position);
+                            updateCardScreenPosition();
+                        }
+                    }
+                };
+                
+                const updateCardScreenPosition = () => {
+                    if (!activeMesh) return;
+                    
+                    const mesh = activeMesh;
+                    const worldPos = new THREE.Vector3();
+                    mesh.getWorldPosition(worldPos);
+                    
+                    const screenPos = worldPos.project(camera);
+                    
+                    const x = (screenPos.x * 0.5 + 0.5) * window.innerWidth;
+                    const y = (-screenPos.y * 0.5 + 0.5) * window.innerHeight;
+                    
+                    const cardWidth = 380;
+                    const cardHeight = 200;
+                    const offsetX = 40;
+                    const offsetY = -cardHeight / 2;
+                    
+                    let finalX = x + offsetX;
+                    let finalY = y + offsetY;
+                    
+                    if (finalX + cardWidth > window.innerWidth - 20) {
+                        finalX = x - cardWidth - offsetX;
+                    }
+                    if (finalX < 20) {
+                        finalX = 20;
+                    }
+                    if (finalY < 20) {
+                        finalY = 20;
+                    }
+                    if (finalY + cardHeight > window.innerHeight - 20) {
+                        finalY = window.innerHeight - cardHeight - 20;
+                    }
+                    
+                    cardPosition.value = { x: finalX, y: finalY };
+                
+                };
+
+                const animate = () => {
+                    animationId = requestAnimationFrame(animate);
+
+                    const time = performance.now() * 0.001;
+                    controls.update();
+
+                    raycaster.setFromCamera(mouse, camera);
+                    const exhibitMeshes = exhibits.map(e => e.mesh);
+                    const intersects = raycaster.intersectObjects(exhibitMeshes);
+
+                    exhibits.forEach(exhibit => {
+                        const mesh = exhibit.mesh;
+                        const userData = mesh.userData;
+                        
+                        const isHovered = intersects.length > 0 && intersects[0].object === mesh;
+                        userData.isHovered = isHovered;
+                        
+                        userData.targetScale = isHovered ? userData.originalScale * 1.25 : userData.originalScale;
+                        userData.currentScale += (userData.targetScale - userData.currentScale) * 0.12;
+                        
+                        if (isHovered) {
+                            userData.bounceOffset = Math.sin(time * userData.bounceSpeed * 2) * userData.bounceAmount;
+                        } else {
+                            userData.bounceOffset *= 0.92;
+                        }
+                        
+                        mesh.scale.setScalar(userData.currentScale);
+                        mesh.position.y = userData.originalScale * 0.5 + 0.2 + userData.bounceOffset;
+                        
+                        mesh.rotation.y += isHovered ? 0.03 : 0.008;
+                        mesh.rotation.x += isHovered ? 0.01 : 0.003;
+                        
+                        exhibit.glow.material.opacity = isHovered ? 0.25 : 0.12;
+                        exhibit.glow.scale.setScalar(userData.currentScale / userData.originalScale * 1.1);
+                        exhibit.glow.position.y = mesh.position.y;
+                    });
+
+                    updateParticles(time);
+
+                    if (activeCard.value && activeMesh) {
+                        updateCardScreenPosition();
+                    }
+
+                    renderer.render(scene, camera);
+                };
+
+                const init = () => {
+                    const loadThreeJS = () => {
+                        return new Promise((resolve, reject) => {
+                            if (typeof THREE !== 'undefined' && typeof THREE.OrbitControls !== 'undefined') {
+                                resolve();
+                                return;
+                            }
+                            setTimeout(() => {
+                                if (typeof THREE !== 'undefined' && typeof THREE.OrbitControls !== 'undefined') {
+                                    resolve();
+                                } else {
+                                    reject(new Error('Three.js not loaded'));
+                                }
+                            }, 500);
+                        });
+                    };
+
+                    loadThreeJS().then(() => {
+                        initScene();
+                        animate();
+                        document.getElementById('loading').style.display = 'none';
+                    }).catch(error => {
+                        console.error('Failed to load Three.js:', error);
+                    });
+                };
+
+                const closeCard = () => {
+                    activeCard.value = null;
+                    activeMesh = null;
+                };
+
+                const toggleAutoRotate = () => {
+                    isAutoRotating.value = !isAutoRotating.value;
+                    if (controls) {
+                        controls.autoRotate = isAutoRotating.value;
+                    }
+                };
+
+                const cleanup = () => {
+                    if (animationId) {
+                        cancelAnimationFrame(animationId);
+                    }
+                    window.removeEventListener('resize', onWindowResize);
+                    if (renderer && renderer.domElement) {
+                        renderer.domElement.removeEventListener('mousemove', onMouseMove);
+                        renderer.domElement.removeEventListener('click', onClick);
+                    }
+                    if (renderer) renderer.dispose();
+                    if (controls) controls.dispose();
+                };
+
+                return {
+                    canvasContainer,
+                    activeCard,
+                    isAutoRotating,
+                    cardStyle,
+                    cardPosition,
+                    closeCard,
+                    toggleAutoRotate,
+                    cleanup,
+                    init
+                };
+            },
+            mounted() {
+                this.$nextTick(() => {
+                    this.init();
+                });
+            },
+            beforeUnmount() {
+                this.cleanup();
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
