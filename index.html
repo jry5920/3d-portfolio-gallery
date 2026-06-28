@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>软糖梦境展厅</title>
+    <title>3d软糖梦境简历展厅</title>
     <style>
         * {
             margin: 0;
@@ -108,6 +108,73 @@
         }
         
         .control-btn:active {
+            transform: translateY(0);
+        }
+        
+        .theme-switcher {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .theme-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .theme-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .theme-btn.active {
+            border: 2px solid #D9888F;
+            transform: scale(1.05);
+        }
+        
+        .theme-btn.pink {
+            background: linear-gradient(135deg, #FFB5BA 0%, #FFCAD4 100%);
+        }
+        
+        .theme-btn.blue {
+            background: linear-gradient(135deg, #7EC8E3 0%, #B5D8EB 100%);
+        }
+        
+        .theme-btn.yellow {
+            background: linear-gradient(135deg, #F7DC6F 0%, #F9E79F 100%);
+        }
+        
+        .theme-btn.lavender {
+            background: linear-gradient(135deg, #C9B1FF 0%, #DCC8FF 100%);
+        }
+        
+        .fullscreen-btn {
+            background: linear-gradient(135deg, #D9888F 0%, #E0A0A8 100%);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(217, 136, 143, 0.3);
+            margin-top: 12px;
+            width: 100%;
+        }
+        
+        .fullscreen-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(217, 136, 143, 0.4);
+        }
+        
+        .fullscreen-btn:active {
             transform: translateY(0);
         }
         
@@ -292,6 +359,35 @@
                 <button class="control-btn" @click="toggleAutoRotate">
                     {{ isAutoRotating ? '[暂停] 自动环绕' : '[播放] 自动环绕' }}
                 </button>
+                <div class="theme-switcher">
+                    <button 
+                        class="theme-btn pink" 
+                        :class="{ active: currentTheme === 'pink' }"
+                        @click="changeTheme('pink')"
+                        title="柔和粉"
+                    ></button>
+                    <button 
+                        class="theme-btn blue" 
+                        :class="{ active: currentTheme === 'blue' }"
+                        @click="changeTheme('blue')"
+                        title="清爽蓝"
+                    ></button>
+                    <button 
+                        class="theme-btn yellow" 
+                        :class="{ active: currentTheme === 'yellow' }"
+                        @click="changeTheme('yellow')"
+                        title="暖阳黄"
+                    ></button>
+                    <button 
+                        class="theme-btn lavender" 
+                        :class="{ active: currentTheme === 'lavender' }"
+                        @click="changeTheme('lavender')"
+                        title="薰衣草紫"
+                    ></button>
+                </div>
+                <button class="fullscreen-btn" @click="toggleFullscreen">
+                    {{ isFullscreen ? '[退出] 全屏模式' : '[进入] 全屏模式' }}
+                </button>
             </div>
         </div>
         
@@ -328,6 +424,7 @@
                 const canvasContainer = ref(null);
                 const activeCard = ref(null);
                 const isAutoRotating = ref(true);
+                const isFullscreen = ref(false);
                 const cardPosition = ref({ x: 100, y: 100 });
                 const cardWorldPosition = ref(new THREE.Vector3(0, 1, 0));
                 let scene, camera, renderer, controls;
@@ -336,6 +433,11 @@
                 let raycaster, mouse;
                 let particleSystem;
                 let activeMesh = null;
+                let floorMesh = null;
+                let ambientLight = null;
+                let mouseIn3D = new THREE.Vector3(0, 3, 0);
+                let lastMouseMoveTime = 0;
+                let isMouseActive = false;
 
                 const macaronColors = {
                     pink: 0xFF1493,
@@ -345,6 +447,91 @@
                     cream: 0xFF6347,
                     peach: 0x00BFFF
                 };
+
+                const colorThemes = {
+                    pink: {
+                        name: '柔和粉',
+                        primary: 0xFFB5BA,
+                        secondary: 0xFFCAD4,
+                        background: 0xFFF5F0,
+                        particles: [0xFFB5BA, 0xFFCAD4, 0xFFE0E5, 0xFFF5F0, 0xFFD0D5],
+                        exhibits: {
+                            pink: 0xFF1493,
+                            yellow: 0xFFD700,
+                            mint: 0x00FF7F,
+                            lavender: 0x9932CC,
+                            cream: 0xFF6347,
+                            peach: 0x00BFFF
+                        },
+                        floor: {
+                            center: 0xFF8FA3,
+                            middle: 0xE75480,
+                            edge: 0xC44569
+                        }
+                    },
+                    blue: {
+                        name: '清爽蓝',
+                        primary: 0x7EC8E3,
+                        secondary: 0xB5D8EB,
+                        background: 0xF0F8FF,
+                        particles: [0x7EC8E3, 0xB5D8EB, 0xA0D0E8, 0xC5E0F0, 0x90C0D8],
+                        exhibits: {
+                            pink: 0x5DADE2,
+                            yellow: 0x3498DB,
+                            mint: 0x1ABC9C,
+                            lavender: 0x9B59B6,
+                            cream: 0xE74C3C,
+                            peach: 0x00CED1
+                        },
+                        floor: {
+                            center: 0x5DADE2,
+                            middle: 0x3498DB,
+                            edge: 0x2980B9
+                        }
+                    },
+                    yellow: {
+                        name: '暖阳黄',
+                        primary: 0xF7DC6F,
+                        secondary: 0xF9E79F,
+                        background: 0xFFFDF0,
+                        particles: [0xF7DC6F, 0xF9E79F, 0xF5E0A0, 0xFCE0B0, 0xE8D080],
+                        exhibits: {
+                            pink: 0xE74C3C,
+                            yellow: 0xF1C40F,
+                            mint: 0x2ECC71,
+                            lavender: 0x9B59B6,
+                            cream: 0xE67E22,
+                            peach: 0x16A085
+                        },
+                        floor: {
+                            center: 0xF39C12,
+                            middle: 0xE67E22,
+                            edge: 0xD35400
+                        }
+                    },
+                    lavender: {
+                        name: '薰衣草紫',
+                        primary: 0xC9B1FF,
+                        secondary: 0xDCC8FF,
+                        background: 0xFAF5FF,
+                        particles: [0xC9B1FF, 0xDCC8FF, 0xE0D0FF, 0xF0E0FF, 0xD0C0F0],
+                        exhibits: {
+                            pink: 0xFF69B4,
+                            yellow: 0xFFD700,
+                            mint: 0x98D8C8,
+                            lavender: 0x9B59B6,
+                            cream: 0xFFA07A,
+                            peach: 0x87CEEB
+                        },
+                        floor: {
+                            center: 0xA569BD,
+                            middle: 0x8E44AD,
+                            edge: 0x6C3483
+                        }
+                    }
+                };
+
+                const currentTheme = ref('pink');
 
                 const morandiColors = [
                     0xDDB9B9,
@@ -361,8 +548,8 @@
                         geometry: 'sphere',
                         scale: 0.8,
                         title: '梦幻泡泡',
-                        description: '一个柔软的粉色泡泡球，轻盈地漂浮在空间中。',
-                        url: 'https://example.com/bubble'
+                        description: '我的第一个3d博客',
+                        url: 'https://juejin.cn/post/7631409233384538127'
                     },
                     {
                         position: [2, 0.8, -1],
@@ -370,8 +557,8 @@
                         geometry: 'cube',
                         scale: 0.6,
                         title: '奶黄方块',
-                        description: '温暖的奶黄色方块，像是刚出炉的软糖。',
-                        url: 'https://example.com/candy'
+                        description: '第一个立方体',
+                        url: 'https://zesty-manatee-713ed8.netlify.app/'
                     },
                     {
                         position: [0, 0.6, 2],
@@ -379,8 +566,8 @@
                         geometry: 'torus',
                         scale: 0.7,
                         title: '薄荷圆环',
-                        description: '清新爽口的薄荷绿圆环，带来凉爽的感觉。',
-                        url: 'https://example.com/ring'
+                        description: '关于Three.js材质的那些事',
+                        url: 'https://juejin.cn/post/7644429323655184384'
                     },
                     {
                         position: [-1.5, 0.4, -2],
@@ -397,8 +584,8 @@
                         geometry: 'cone',
                         scale: 0.65,
                         title: '蜜桃甜筒',
-                        description: '可爱的桃色圆锥，像美味的冰淇淋甜筒。',
-                        url: 'https://example.com/cone'
+                        description: '第一个立方体',
+                        url: 'https://zesty-manatee-713ed8.netlify.app/'
                     },
                     {
                         position: [0.5, 0.3, -0.5],
@@ -464,10 +651,15 @@
                     window.addEventListener('resize', onWindowResize);
                     renderer.domElement.addEventListener('mousemove', onMouseMove);
                     renderer.domElement.addEventListener('click', onClick);
+                    
+                    document.addEventListener('fullscreenchange', handleFullscreenChange);
+                    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+                    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+                    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
                 };
 
                 const addSoftLights = () => {
-                    const ambientLight = new THREE.AmbientLight(0xFFFAF0, 0.9);
+                    ambientLight = new THREE.AmbientLight(0xFFFAF0, 0.9);
                     scene.add(ambientLight);
 
                     const mainLight = new THREE.DirectionalLight(0xFFF5E6, 0.6);
@@ -500,13 +692,13 @@
                     const ctx = canvas.getContext('2d');
                     
                     const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
-                    gradient.addColorStop(0, '#FFCAD4');
-                    gradient.addColorStop(0.5, '#DB7093');
-                    gradient.addColorStop(1, '#E75480');
+                    gradient.addColorStop(0, '#FF8FA3');
+                    gradient.addColorStop(0.5, '#E75480');
+                    gradient.addColorStop(1, '#C44569');
                     ctx.fillStyle = gradient;
                     ctx.fillRect(0, 0, 512, 512);
                     
-                    ctx.strokeStyle = 'rgba(255, 180, 200, 0.5)';
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
                     ctx.lineWidth = 1;
                     for (let i = 0; i <= 16; i++) {
                         ctx.beginPath();
@@ -530,10 +722,10 @@
                         roughness: 0.75,
                         metalness: 0.05
                     });
-                    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
-                    floor.rotation.x = -Math.PI / 2;
-                    floor.receiveShadow = true;
-                    scene.add(floor);
+                    floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
+                    floorMesh.rotation.x = -Math.PI / 2;
+                    floorMesh.receiveShadow = true;
+                    scene.add(floorMesh);
                 };
 
                 const createExhibits = () => {
@@ -601,7 +793,9 @@
                             description: data.description,
                             url: data.url,
                             color: data.color,
-                            isHovered: false
+                            isHovered: false,
+                            breathSpeed: 0.8 + Math.random() * 0.4,
+                            breathOffset: Math.random() * Math.PI * 2
                         };
                         
                         exhibit.scale.set(data.scale, data.scale, data.scale);
@@ -623,38 +817,59 @@
                 };
 
                 const createParticleSystem = () => {
-                    const particleCount = 350;
+                    const particleCount = 600;
                     
                     const geometry = new THREE.BufferGeometry();
                     const positions = new Float32Array(particleCount * 3);
                     const colors = new Float32Array(particleCount * 3);
                     const sizes = new Float32Array(particleCount);
-                    const angles = new Float32Array(particleCount);
+                    const velocities = new Float32Array(particleCount * 3);
+                    const rotations = new Float32Array(particleCount);
+                    const rotationSpeeds = new Float32Array(particleCount);
+                    const baseColors = new Float32Array(particleCount * 3);
+                    const isMouseResponsive = new Float32Array(particleCount);
+                    const originalVelocities = new Float32Array(particleCount * 3);
                     
                     const colorObj = new THREE.Color();
                     
                     for (let i = 0; i < particleCount; i++) {
-                        const theta = Math.random() * Math.PI * 2;
-                        const phi = Math.acos((Math.random() * 2) - 1);
-                        const radius = 6 + Math.random() * 5;
+                        positions[i * 3] = (Math.random() - 0.5) * 10;
+                        positions[i * 3 + 1] = 5 + Math.random() * 5;
+                        positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
                         
-                        positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-                        positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta) * 0.6;
-                        positions[i * 3 + 2] = radius * Math.cos(phi);
+                        velocities[i * 3] = (Math.random() - 0.5) * 0.008;
+                        velocities[i * 3 + 1] = -(0.005 + Math.random() * 0.009);
+                        velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.008;
+                        
+                        originalVelocities[i * 3] = velocities[i * 3];
+                        originalVelocities[i * 3 + 1] = velocities[i * 3 + 1];
+                        originalVelocities[i * 3 + 2] = velocities[i * 3 + 2];
                         
                         colorObj.setHex(morandiColors[Math.floor(Math.random() * morandiColors.length)]);
                         colors[i * 3] = colorObj.r;
                         colors[i * 3 + 1] = colorObj.g;
                         colors[i * 3 + 2] = colorObj.b;
                         
-                        sizes[i] = 0.05 + Math.random() * 0.2;
-                        angles[i] = Math.random() * Math.PI * 2;
+                        baseColors[i * 3] = colorObj.r;
+                        baseColors[i * 3 + 1] = colorObj.g;
+                        baseColors[i * 3 + 2] = colorObj.b;
+                        
+                        sizes[i] = 0.08 + Math.random() * 0.17;
+                        rotations[i] = Math.random() * Math.PI * 2;
+                        rotationSpeeds[i] = (0.005 + Math.random() * 0.015);
+                        
+                        isMouseResponsive[i] = Math.random() < 0.3 ? 1.0 : 0.0;
                     }
                     
                     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
                     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
                     geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-                    geometry.setAttribute('angle', new THREE.BufferAttribute(angles, 1));
+                    geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+                    geometry.setAttribute('rotation', new THREE.BufferAttribute(rotations, 1));
+                    geometry.setAttribute('rotationSpeed', new THREE.BufferAttribute(rotationSpeeds, 1));
+                    geometry.setAttribute('baseColor', new THREE.BufferAttribute(baseColors, 3));
+                    geometry.setAttribute('isMouseResponsive', new THREE.BufferAttribute(isMouseResponsive, 1));
+                    geometry.setAttribute('originalVelocity', new THREE.BufferAttribute(originalVelocities, 3));
                     
                     const canvas = document.createElement('canvas');
                     canvas.width = 64;
@@ -686,23 +901,121 @@
                     particleSystem.frustumCulled = true;
                     scene.add(particleSystem);
                 };
-
+                // 粒子系统
                 const updateParticles = (time) => {
                     if (!particleSystem) return;
                     
-                    particleSystem.rotation.y += 0.0015;
-                    particleSystem.rotation.x = Math.sin(time * 0.1) * 0.15;
-                    
                     const positions = particleSystem.geometry.attributes.position.array;
-                    const angles = particleSystem.geometry.attributes.angle.array;
+                    const velocities = particleSystem.geometry.attributes.velocity.array;
+                    const rotations = particleSystem.geometry.attributes.rotation.array;
+                    const rotationSpeeds = particleSystem.geometry.attributes.rotationSpeed.array;
+                    const sizes = particleSystem.geometry.attributes.size.array;
+                    const colors = particleSystem.geometry.attributes.color.array;
+                    const baseColors = particleSystem.geometry.attributes.baseColor.array;
+                    const isMouseResponsive = particleSystem.geometry.attributes.isMouseResponsive.array;
+                    const originalVelocities = particleSystem.geometry.attributes.originalVelocity.array;
+                    
+                    const mouseInactiveTime = Date.now() - lastMouseMoveTime;
+                    const shouldFollowMouse = isMouseActive && mouseInactiveTime < 3000;
                     
                     for (let i = 0; i < positions.length; i += 3) {
-                        const baseAngle = angles[i / 3];
-                        const floatOffset = Math.sin(time * 0.8 + baseAngle) * 0.15;
-                        positions[i + 1] = positions[i + 1] * 0.995 + floatOffset * 0.005;
+                        const particleIndex = i / 3;
+                        const respondsToMouse = isMouseResponsive[particleIndex] > 0.5;
+                        
+                        if (respondsToMouse && shouldFollowMouse) {
+                            const dx = mouseIn3D.x - positions[i];
+                            const dy = mouseIn3D.y - positions[i + 1];
+                            const dz = mouseIn3D.z - positions[i + 2];
+                            const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                            
+                            const attractionRadius = 5;
+                            const closeRadius = 0.8;
+                            
+                            if (distance < attractionRadius && distance > closeRadius) {
+                                const attractionStrength = 0.03 * (1 - distance / attractionRadius);
+                                velocities[i] = dx * attractionStrength * 0.1;
+                                velocities[i + 1] = dy * attractionStrength * 0.08;
+                                velocities[i + 2] = dz * attractionStrength * 0.1;
+                                
+                                const brightnessBoost = 1.3;
+                                colors[i] = Math.min(1, baseColors[i] * brightnessBoost);
+                                colors[i + 1] = Math.min(1, baseColors[i + 1] * brightnessBoost);
+                                colors[i + 2] = Math.min(1, baseColors[i + 2] * brightnessBoost);
+                            } else if (distance <= closeRadius) {
+                                const spreadAngle = Math.random() * Math.PI * 2;
+                                const spreadStrength = 0.02;
+                                velocities[i] = Math.cos(spreadAngle) * spreadStrength;
+                                velocities[i + 1] = 0.01;
+                                velocities[i + 2] = Math.sin(spreadAngle) * spreadStrength;
+                            }
+                            
+                            positions[i] += velocities[i];
+                            positions[i + 1] += velocities[i + 1];
+                            positions[i + 2] += velocities[i + 2];
+                            
+                            rotations[particleIndex] += rotationSpeeds[particleIndex] * 2;
+                        } else {
+                            if (respondsToMouse && mouseInactiveTime > 3000) {
+                                velocities[i] = velocities[i] * 0.95 + originalVelocities[i] * 0.05;
+                                velocities[i + 1] = velocities[i + 1] * 0.95 + originalVelocities[i + 1] * 0.05;
+                                velocities[i + 2] = velocities[i + 2] * 0.95 + originalVelocities[i + 2] * 0.05;
+                                
+                                colors[i] = colors[i] * 0.98 + baseColors[i] * 0.02;
+                                colors[i + 1] = colors[i + 1] * 0.98 + baseColors[i + 1] * 0.02;
+                                colors[i + 2] = colors[i + 2] * 0.98 + baseColors[i + 2] * 0.02;
+                            }
+                            
+                            positions[i] += velocities[i] + Math.sin(time * 0.3 + rotations[particleIndex]) * 0.015;
+                            positions[i + 1] += velocities[i + 1];
+                            positions[i + 2] += velocities[i + 2] + Math.cos(time * 0.2 + rotations[particleIndex]) * 0.012;
+                            
+                            rotations[particleIndex] += rotationSpeeds[particleIndex];
+                        }
+                        
+                        if (positions[i + 1] < -0.5) {
+                            positions[i] = (Math.random() - 0.5) * 10;
+                            positions[i + 1] = 8 + Math.random() * 4;
+                            positions[i + 2] = (Math.random() - 0.5) * 10;
+                            
+                            velocities[i] = (Math.random() - 0.5) * 0.008;
+                            velocities[i + 1] = -(0.005 + Math.random() * 0.009);
+                            velocities[i + 2] = (Math.random() - 0.5) * 0.008;
+                            
+                            originalVelocities[i] = velocities[i];
+                            originalVelocities[i + 1] = velocities[i + 1];
+                            originalVelocities[i + 2] = velocities[i + 2];
+                            
+                            rotations[particleIndex] = Math.random() * Math.PI * 2;
+                            sizes[particleIndex] = 0.08 + Math.random() * 0.17;
+                            
+                            const colorObj = new THREE.Color();
+                            colorObj.setHex(morandiColors[Math.floor(Math.random() * morandiColors.length)]);
+                            baseColors[i] = colorObj.r;
+                            baseColors[i + 1] = colorObj.g;
+                            baseColors[i + 2] = colorObj.b;
+                            colors[i] = colorObj.r;
+                            colors[i + 1] = colorObj.g;
+                            colors[i + 2] = colorObj.b;
+                        }
+                        
+                        const heightRatio = (positions[i + 1] + 1) / 13;
+                        const alpha = Math.max(0.15, heightRatio);
+                        
+                        if (!respondsToMouse || !shouldFollowMouse) {
+                            colors[i] = baseColors[i] * alpha;
+                            colors[i + 1] = baseColors[i + 1] * alpha;
+                            colors[i + 2] = baseColors[i + 2] * alpha;
+                        }
+                        
+                        const sizeVariation = 0.7 + heightRatio * 0.3;
+                        sizes[particleIndex] = (0.08 + Math.random() * 0.17) * sizeVariation;
                     }
                     
                     particleSystem.geometry.attributes.position.needsUpdate = true;
+                    particleSystem.geometry.attributes.size.needsUpdate = true;
+                    particleSystem.geometry.attributes.color.needsUpdate = true;
+                    particleSystem.geometry.attributes.velocity.needsUpdate = true;
+                    particleSystem.geometry.attributes.originalVelocity.needsUpdate = true;
                 };
 
                 const onWindowResize = () => {
@@ -715,6 +1028,25 @@
                     const rect = renderer.domElement.getBoundingClientRect();
                     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
                     mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+                    
+                    lastMouseMoveTime = Date.now();
+                    isMouseActive = true;
+                    
+                    raycaster.setFromCamera(mouse, camera);
+                    const planeY = 3;
+                    const planeNormal = new THREE.Vector3(0, 1, 0);
+                    const plane = new THREE.Plane(planeNormal, -planeY);
+                    raycaster.ray.intersectPlane(plane, mouseIn3D);
+                    
+                    if (!mouseIn3D) {
+                        const direction = raycaster.ray.direction.clone();
+                        const distance = (planeY - camera.position.y) / direction.y;
+                        mouseIn3D = camera.position.clone().add(direction.multiplyScalar(distance));
+                    }
+                    
+                    mouseIn3D.x = Math.max(-5, Math.min(5, mouseIn3D.x));
+                    mouseIn3D.y = Math.max(0.5, Math.min(8, mouseIn3D.y));
+                    mouseIn3D.z = Math.max(-5, Math.min(5, mouseIn3D.z));
                 };
 
                 const onClick = (event) => {
@@ -795,14 +1127,17 @@
                         const isHovered = intersects.length > 0 && intersects[0].object === mesh;
                         userData.isHovered = isHovered;
                         
-                        userData.targetScale = isHovered ? userData.originalScale * 1.25 : userData.originalScale;
-                        userData.currentScale += (userData.targetScale - userData.currentScale) * 0.12;
-                        
                         if (isHovered) {
+                            userData.targetScale = userData.originalScale * 1.25;
                             userData.bounceOffset = Math.sin(time * userData.bounceSpeed * 2) * userData.bounceAmount;
                         } else {
+                            const breathWave = Math.sin(time * userData.breathSpeed + userData.breathOffset);
+                            const breathScale = userData.originalScale * (1 + breathWave * 0.05);
+                            userData.targetScale = breathScale;
                             userData.bounceOffset *= 0.92;
                         }
+                        
+                        userData.currentScale += (userData.targetScale - userData.currentScale) * 0.12;
                         
                         mesh.scale.setScalar(userData.currentScale);
                         mesh.position.y = userData.originalScale * 0.5 + 0.2 + userData.bounceOffset;
@@ -862,6 +1197,141 @@
                     }
                 };
 
+                const toggleFullscreen = () => {
+                    const galleryContainer = document.querySelector('.gallery-container');
+                    
+                    if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.mozFullScreenElement && !document.msFullscreenElement) {
+                        if (galleryContainer.requestFullscreen) {
+                            galleryContainer.requestFullscreen();
+                        } else if (galleryContainer.webkitRequestFullscreen) {
+                            galleryContainer.webkitRequestFullscreen();
+                        } else if (galleryContainer.mozRequestFullScreen) {
+                            galleryContainer.mozRequestFullScreen();
+                        } else if (galleryContainer.msRequestFullscreen) {
+                            galleryContainer.msRequestFullscreen();
+                        }
+                        isFullscreen.value = true;
+                    } else {
+                        if (document.exitFullscreen) {
+                            document.exitFullscreen();
+                        } else if (document.webkitExitFullscreen) {
+                            document.webkitExitFullscreen();
+                        } else if (document.mozCancelFullScreen) {
+                            document.mozCancelFullScreen();
+                        } else if (document.msExitFullscreen) {
+                            document.msExitFullscreen();
+                        }
+                        isFullscreen.value = false;
+                    }
+                };
+
+                const handleFullscreenChange = () => {
+                    isFullscreen.value = !!(
+                        document.fullscreenElement || 
+                        document.webkitFullscreenElement || 
+                        document.mozFullScreenElement || 
+                        document.msFullscreenElement
+                    );
+                    
+                    if (renderer && camera) {
+                        setTimeout(() => {
+                            camera.aspect = window.innerWidth / window.innerHeight;
+                            camera.updateProjectionMatrix();
+                            renderer.setSize(window.innerWidth, window.innerHeight);
+                        }, 100);
+                    }
+                };
+
+                const changeTheme = (themeName) => {
+                    currentTheme.value = themeName;
+                    const theme = colorThemes[themeName];
+                    
+                    if (scene) {
+                        scene.background = new THREE.Color(theme.background);
+                        scene.fog = new THREE.FogExp2(theme.background, 0.03);
+                    }
+                    
+                    if (floorMesh) {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 512;
+                        canvas.height = 512;
+                        const ctx = canvas.getContext('2d');
+                        
+                        const centerHex = '#' + theme.floor.center.toString(16).padStart(6, '0');
+                        const middleHex = '#' + theme.floor.middle.toString(16).padStart(6, '0');
+                        const edgeHex = '#' + theme.floor.edge.toString(16).padStart(6, '0');
+                        
+                        const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+                        gradient.addColorStop(0, centerHex);
+                        gradient.addColorStop(0.5, middleHex);
+                        gradient.addColorStop(1, edgeHex);
+                        ctx.fillStyle = gradient;
+                        ctx.fillRect(0, 0, 512, 512);
+                        
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                        ctx.lineWidth = 1;
+                        for (let i = 0; i <= 16; i++) {
+                            ctx.beginPath();
+                            ctx.moveTo(i * 32, 0);
+                            ctx.lineTo(i * 32, 512);
+                            ctx.stroke();
+                            ctx.beginPath();
+                            ctx.moveTo(0, i * 32);
+                            ctx.lineTo(512, i * 32);
+                            ctx.stroke();
+                        }
+                        
+                        const texture = new THREE.CanvasTexture(canvas);
+                        texture.wrapS = THREE.RepeatWrapping;
+                        texture.wrapT = THREE.RepeatWrapping;
+                        texture.repeat.set(3, 3);
+                        floorMesh.material.map = texture;
+                        floorMesh.material.needsUpdate = true;
+                    }
+                    
+                    exhibits.forEach((exhibit, index) => {
+                        const colorKeys = ['pink', 'yellow', 'mint', 'lavender', 'cream', 'peach'];
+                        const colorKey = colorKeys[index % colorKeys.length];
+                        const newColor = theme.exhibits[colorKey];
+                        
+                        exhibit.mesh.material.color.setHex(newColor);
+                        exhibit.mesh.material.emissive.setHex(newColor);
+                        exhibit.glow.material.color.setHex(newColor);
+                    });
+                    
+                    if (particleSystem) {
+                        const colors = particleSystem.geometry.attributes.color.array;
+                        const baseColors = particleSystem.geometry.attributes.baseColor.array;
+                        const colorObj = new THREE.Color();
+                        
+                        for (let i = 0; i < colors.length / 3; i++) {
+                            colorObj.setHex(theme.particles[Math.floor(Math.random() * theme.particles.length)]);
+                            baseColors[i * 3] = colorObj.r;
+                            baseColors[i * 3 + 1] = colorObj.g;
+                            baseColors[i * 3 + 2] = colorObj.b;
+                            colors[i * 3] = colorObj.r;
+                            colors[i * 3 + 1] = colorObj.g;
+                            colors[i * 3 + 2] = colorObj.b;
+                        }
+                        
+                        particleSystem.geometry.attributes.color.needsUpdate = true;
+                        particleSystem.geometry.attributes.baseColor.needsUpdate = true;
+                    }
+                    
+                    const controlPanel = document.querySelector('.control-panel');
+                    if (controlPanel) {
+                        const primaryHex = '#' + theme.primary.toString(16).padStart(6, '0');
+                        controlPanel.style.borderColor = primaryHex + '66';
+                        controlPanel.style.boxShadow = `0 10px 40px ${primaryHex}30`;
+                    }
+                    
+                    const infoCard = document.querySelector('.info-card-inline');
+                    if (infoCard) {
+                        const primaryHex = '#' + theme.primary.toString(16).padStart(6, '0');
+                        infoCard.style.borderColor = primaryHex;
+                    }
+                };
+
                 const cleanup = () => {
                     if (animationId) {
                         cancelAnimationFrame(animationId);
@@ -871,6 +1341,10 @@
                         renderer.domElement.removeEventListener('mousemove', onMouseMove);
                         renderer.domElement.removeEventListener('click', onClick);
                     }
+                    document.removeEventListener('fullscreenchange', handleFullscreenChange);
+                    document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+                    document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+                    document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
                     if (renderer) renderer.dispose();
                     if (controls) controls.dispose();
                 };
@@ -879,11 +1353,14 @@
                     canvasContainer,
                     activeCard,
                     isAutoRotating,
+                    isFullscreen,
                     cardStyle,
                     cardPosition,
+                    currentTheme,
                     closeCard,
                     toggleAutoRotate,
-                    cleanup,
+                    toggleFullscreen,
+                    changeTheme,
                     init
                 };
             },
